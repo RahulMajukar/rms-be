@@ -12,4 +12,7 @@ import java.util.List;
 public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Long> {
     List<EventAttendee> findByEventId(Long eventId);
     void deleteByEventId(Long eventId);
+    
+    // NEW: Check if user is attendee
+    boolean existsByEventIdAndEmail(Long eventId, String email);
 }

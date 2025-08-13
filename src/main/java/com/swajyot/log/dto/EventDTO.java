@@ -35,4 +35,9 @@ public class EventDTO {
     
     private List<EventAttendeeDTO> attendees;
     private List<EventReminderDTO> reminders;
+    
+    // NEW: User relationship fields
+    private Boolean isOwner;
+    private Boolean isAttendee;
+    private String userRelationship; // "owner", "attendee", "none"
 }

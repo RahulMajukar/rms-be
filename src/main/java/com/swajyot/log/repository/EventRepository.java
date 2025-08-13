@@ -12,37 +12,73 @@ import java.util.List;
 @Repository
 public interface EventRepository extends JpaRepository<Event, Long> {
     
-    // Find events by date range
+    // Existing queries...
     @Query("SELECT e FROM Event e WHERE e.start >= :startDate AND e.end <= :endDate ORDER BY e.start")
     List<Event> findEventsByDateRange(@Param("startDate") LocalDateTime startDate, 
                                      @Param("endDate") LocalDateTime endDate);
     
-    // Find events by category
     List<Event> findByCategoryOrderByStartAsc(EventCategory category);
-    
-    // Find events by created user
     List<Event> findByCreatedByOrderByStartAsc(Long createdBy);
     
-    // Find events by title or description containing text
     @Query("SELECT e FROM Event e WHERE LOWER(e.title) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
            "OR LOWER(e.description) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
            "OR LOWER(e.location) LIKE LOWER(CONCAT('%', :searchText, '%')) ORDER BY e.start")
     List<Event> searchEvents(@Param("searchText") String searchText);
     
-    // Find upcoming events (next 7 days)
     @Query("SELECT e FROM Event e WHERE e.start >= :now AND e.start <= :nextWeek ORDER BY e.start")
     List<Event> findUpcomingEvents(@Param("now") LocalDateTime now, 
                                   @Param("nextWeek") LocalDateTime nextWeek);
     
-    // Find today's events
     @Query("SELECT e FROM Event e WHERE DATE(e.start) = DATE(:today) ORDER BY e.start")
     List<Event> findTodayEvents(@Param("today") LocalDateTime today);
     
-    // Count events by category
     Long countByCategory(EventCategory category);
     
-    // Find events with reminders that need to be sent
     @Query("SELECT DISTINCT e FROM Event e JOIN e.reminders r WHERE r.isSent = false " +
            "AND e.start <= :reminderTime ORDER BY e.start")
     List<Event> findEventsWithPendingReminders(@Param("reminderTime") LocalDateTime reminderTime);
+    
+    // NEW: User-specific queries
+    @Query("SELECT DISTINCT e FROM Event e LEFT JOIN e.attendees a " +
+           "WHERE e.createdBy = (SELECT u.id FROM User u WHERE u.email = :userEmail) " +
+           "OR a.email = :userEmail ORDER BY e.start")
+    List<Event> findUserRelatedEvents(@Param("userEmail") String userEmail);
+    
+    @Query("SELECT DISTINCT e FROM Event e JOIN e.attendees a " +
+           "WHERE a.email = :userEmail ORDER BY e.start")
+    List<Event> findEventsUserAttending(@Param("userEmail") String userEmail);
+    
+    @Query("SELECT DISTINCT e FROM Event e LEFT JOIN e.attendees a " +
+           "WHERE (e.createdBy = (SELECT u.id FROM User u WHERE u.email = :userEmail) OR a.email = :userEmail) " +
+           "AND e.start >= :startDate AND e.end <= :endDate ORDER BY e.start")
+    List<Event> findUserEventsByDateRange(@Param("userEmail") String userEmail,
+                                         @Param("startDate") LocalDateTime startDate, 
+                                         @Param("endDate") LocalDateTime endDate);
+    
+    @Query("SELECT DISTINCT e FROM Event e LEFT JOIN e.attendees a " +
+           "WHERE (e.createdBy = (SELECT u.id FROM User u WHERE u.email = :userEmail) OR a.email = :userEmail) " +
+           "AND e.category = :category ORDER BY e.start")
+    List<Event> findUserEventsByCategory(@Param("userEmail") String userEmail,
+                                        @Param("category") EventCategory category);
+    
+    @Query("SELECT DISTINCT e FROM Event e LEFT JOIN e.attendees a " +
+           "WHERE (e.createdBy = (SELECT u.id FROM User u WHERE u.email = :userEmail) OR a.email = :userEmail) " +
+           "AND (LOWER(e.title) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
+           "OR LOWER(e.description) LIKE LOWER(CONCAT('%', :searchText, '%')) " +
+           "OR LOWER(e.location) LIKE LOWER(CONCAT('%', :searchText, '%'))) ORDER BY e.start")
+    List<Event> searchUserEvents(@Param("userEmail") String userEmail,
+                                @Param("searchText") String searchText);
+    
+    @Query("SELECT DISTINCT e FROM Event e LEFT JOIN e.attendees a " +
+           "WHERE (e.createdBy = (SELECT u.id FROM User u WHERE u.email = :userEmail) OR a.email = :userEmail) " +
+           "AND e.start >= :now AND e.start <= :nextWeek ORDER BY e.start")
+    List<Event> findUserUpcomingEvents(@Param("userEmail") String userEmail,
+                                      @Param("now") LocalDateTime now, 
+                                      @Param("nextWeek") LocalDateTime nextWeek);
+    
+    @Query("SELECT DISTINCT e FROM Event e LEFT JOIN e.attendees a " +
+           "WHERE (e.createdBy = (SELECT u.id FROM User u WHERE u.email = :userEmail) OR a.email = :userEmail) " +
+           "AND DATE(e.start) = DATE(:today) ORDER BY e.start")
+    List<Event> findUserTodayEvents(@Param("userEmail") String userEmail,
+                                   @Param("today") LocalDateTime today);
 }

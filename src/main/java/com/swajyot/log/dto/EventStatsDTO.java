@@ -11,4 +11,8 @@ public class EventStatsDTO {
     private Long educationEvents;
     private Long upcomingEvents;
     private Long todayEvents;
+    
+    // NEW: User-specific stats
+    private Long createdEvents;
+    private Long attendingEvents;
 }
